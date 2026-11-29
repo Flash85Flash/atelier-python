@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Mon atelier Python</title>
+  <style>
+    :root {
+      --bg: #0c1220; --panel: #141e30; --panel-2: #1a2840; --line: #2a3a55;
+      --text: #edf3ff; --muted: #9eacc2; --accent: #70e1c1; --accent-2: #9d8cff;
+      --good: #67d6a5; --warn: #f4c66b; --bad: #ff858e; --radius: 18px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(ellipse at 75% -10%, #24375a 0, transparent 42%), var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, Segoe UI, sans-serif; }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: grid; grid-template-columns: 252px minmax(0,1fr); min-height: 100vh; max-width: 1600px; margin: auto; }
+    aside { padding: 26px 18px; border-right: 1px solid var(--line); background: rgba(13,20,34,.78); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .brand { display:flex; align-items:center; gap:12px; padding: 4px 8px 26px; }
+    .brand-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:14px; background:linear-gradient(140deg,var(--accent),#8fa6ff); color:#10202c; font-weight:900; font-size:20px; }
+    .brand strong { display:block; font-size:15px; letter-spacing:.03em; }
+    .brand small { color:var(--muted); font-size:12px; }
+    .nav-label { color:#71839e; font-size:10px; font-weight:800; letter-spacing:.14em; padding: 10px 11px 8px; text-transform:uppercase; }
+    .nav { display:grid; gap:6px; }
+    .nav button { width:100%; text-align:left; border:1px solid transparent; background:transparent; color:#b9c6d9; padding:11px 12px; border-radius:12px; display:flex; align-items:center; gap:11px; transition:.18s; }
+    .nav button:hover { background:#1a2940; color:white; }
+    .nav button.active { background:#20344a; border-color:#36566a; color:var(--accent); }
+    .nav .ico { width:23px; text-align:center; font-size:17px; }
+    .side-card { margin:28px 4px 0; padding:14px; border:1px solid var(--line); background:#121d2e; border-radius:15px; }
+    .side-card b { display:block; font-size:13px; }
+    .side-card p { color:var(--muted); font-size:12px; margin:7px 0 0; }
+    main { min-width:0; padding: 30px clamp(18px,4vw,54px) 60px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:28px; }
+    .eyebrow { color:var(--accent); font-weight:800; font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:4px 0 0; font-size:clamp(25px,3vw,34px); line-height:1.15; letter-spacing:-.03em; }
+    h2 { font-size:22px; margin:0 0 8px; letter-spacing:-.02em; }
+    h3 { font-size:16px; margin:0 0 7px; }
+    p { margin:7px 0; }
+    .muted { color:var(--muted); }
+    .chip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:999px; padding:6px 10px; color:#c7d4e8; font-size:12px; white-space:nowrap; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--good); display:inline-block; }
+    .grid { display:grid; gap:16px; }
+    .stats { grid-template-columns:repeat(3,minmax(0,1fr)); margin:22px 0; }
+    .card { background:linear-gradient(160deg,rgba(26,40,64,.95),rgba(17,27,44,.96)); border:1px solid var(--line); border-radius:var(--radius); padding:19px; min-width:0; box-shadow:0 12px 30px rgba(0,0,0,.12); }
+    .stat-label { color:var(--muted); font-size:12px; }
+    .stat-num { font-size:28px; font-weight:800; letter-spacing:-.04em; margin-top:4px; }
+    .bar { height:8px; background:#26364d; border-radius:20px; overflow:hidden; margin-top:12px; }
+    .bar > span { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),#a4a0ff); border-radius:inherit; transition:width .25s; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:16px; margin:28px 0 13px; }
+    .section-head p { color:var(--muted); margin:0; font-size:13px; }
+    .feature-grid { grid-template-columns:1.15fr .85fr; }
+    .feature { min-height:190px; position:relative; overflow:hidden; }
+    .feature:after { content:"{ }"; position:absolute; right:22px; bottom:0; font:900 100px/1 ui-monospace,monospace; color:rgba(112,225,193,.08); }
+    .feature .big-icon { font-size:28px; margin-bottom:14px; }
+    .btn { border:1px solid #3b536d; color:var(--text); background:#243751; border-radius:11px; padding:9px 13px; font-weight:700; font-size:13px; transition:.15s; }
+    .btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
+    .btn.primary { color:#09231f; background:var(--accent); border-color:var(--accent); }
+    .btn.ghost { background:transparent; border-color:var(--line); color:#c5d1e2; }
+    .btn.danger { border-color:#75414c; background:#3a2531; color:#ffb5bd; }
+    .btn.small { padding:6px 9px; font-size:12px; }
+    .button-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:15px; }
+    .course-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .course-tile { display:flex; gap:13px; align-items:flex-start; cursor:pointer; transition:.15s; }
+    .course-tile:hover { border-color:#4c7180; transform:translateY(-2px); }
+    .course-number { width:38px; height:38px; flex:none; border-radius:12px; display:grid; place-items:center; background:#273a55; color:var(--accent); font-weight:900; }
+    .course-tile p { font-size:12px; color:var(--muted); margin:4px 0; }
+    .status { font-size:11px; color:var(--good); font-weight:700; }
+    .status.pending { color:var(--warn); }
+    .view { display:none; }
+    .view.active { display:block; }
+    .console-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr); gap:16px; align-items:start; }
+    .console-card { padding:0; overflow:hidden; }
+    .console-top { padding:14px 17px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .lights { display:flex; gap:6px; }
+    .lights i { width:9px; height:9px; border-radius:50%; background:#ff7f87; }
+    .lights i:nth-child(2) { background:#f2c56b; }.lights i:nth-child(3){background:#66d6a3;}
+    .editor-head { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; color:#9eacc2; font-size:12px; background:#111b2b; }
+    #codeEditor { display:block; width:100%; min-height:390px; resize:vertical; border:0; outline:0; padding:18px; background:#0b1321; color:#d5e6f4; font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; tab-size:4; white-space:pre; }
+    .console-actions { padding:12px 15px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; border-top:1px solid var(--line); background:#111b2b; }
+    .console-actions .spacer { flex:1; }
+    .terminal { min-height:150px; max-height:330px; overflow:auto; padding:15px 17px; background:#080f1b; color:#b9d9cf; font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .terminal .placeholder { color:#71839e; font-family:system-ui,sans-serif; }
+    .terminal .error-text { color:#ff9da5; }
+    .explain-box { margin-top:12px; border:1px solid #665638; background:rgba(94,71,33,.18); border-radius:13px; padding:13px; }
+    .explain-box.good { border-color:#326b5b; background:rgba(38,112,87,.14); }
+    .explain-box h3 { color:var(--warn); }.explain-box.good h3{color:var(--good);}
+    .explain-box p { color:#c2ccda; font-size:13px; }
+    .side-stack { display:grid; gap:13px; }
+    .tip-list { padding-left:19px; color:#bac7d9; font-size:13px; }
+    .tip-list li { margin:7px 0; }
+    .code-chip { display:inline-block; border:1px solid #334964; background:#0f1a2a; padding:2px 6px; border-radius:6px; color:#b6e8da; font:12px ui-monospace,monospace; }
+    .course-layout { display:grid; grid-template-columns:270px minmax(0,1fr); gap:18px; align-items:start; }
+    .course-list { display:grid; gap:6px; }
+    .course-list button { width:100%; text-align:left; border:1px solid transparent; background:transparent; color:#b8c5d8; padding:10px 11px; border-radius:10px; display:flex; gap:9px; align-items:center; }
+    .course-list button.active { background:#20344a; border-color:#36566a; color:var(--accent); }
+    .course-list button:hover { background:#1a2940; }
+    .lesson-content { min-height:480px; }
+    .lesson-tag { display:inline-block; padding:4px 8px; border-radius:7px; font-size:11px; color:var(--accent); background:#193b3c; margin-bottom:10px; }
+    .lesson-content h2 { font-size:25px; }
+    .lesson-content h3 { margin-top:22px; }
+    .lesson-content p,.lesson-content li { color:#c0ccdc; }
+    pre { margin:10px 0 14px; padding:14px; overflow:auto; border:1px solid #293d57; background:#091321; border-radius:12px; color:#cbe9df; font:13px/1.6 ui-monospace,Consolas,monospace; }
+    .lesson-content code:not(pre code) { background:#0c1928; color:#b7e9d8; border:1px solid #2d435e; border-radius:5px; padding:1px 5px; }
+    .lesson-foot { margin-top:25px; padding-top:17px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { text-align:left; padding:10px; border-bottom:1px solid var(--line); }
+    th { color:var(--accent); font-weight:750; }
+    td { color:#c3cede; }
+    .notes-area { width:100%; min-height:230px; resize:vertical; padding:14px; border-radius:12px; border:1px solid var(--line); outline:none; background:#091321; color:var(--text); font:14px/1.6 system-ui,sans-serif; }
+    .notes-area:focus,#codeEditor:focus { box-shadow:inset 0 0 0 1px #558b84; }
+    .project-list { display:grid; gap:10px; margin-top:14px; }
+    .project-item { display:flex; align-items:flex-start; gap:10px; padding:11px 12px; background:#101c2c; border:1px solid var(--line); border-radius:11px; color:#cad5e3; }
+    .project-item input { accent-color:var(--accent); width:17px; height:17px; margin-top:3px; }
+    .project-item.done span { text-decoration:line-through; color:#8092a9; }
+    .callout { border-left:3px solid var(--accent-2); padding:10px 13px; background:rgba(157,140,255,.09); border-radius:0 10px 10px 0; color:#c9c4ed; font-size:13px; margin:14px 0; }
+    .footer { margin-top:35px; border-top:1px solid var(--line); padding-top:16px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; color:#7f90a8; font-size:11px; }
+    #fileImport { display:none; }
+    .mobile-nav { display:none; }
+    @media(max-width:980px) { .shell{grid-template-columns:210px minmax(0,1fr)} aside{padding:20px 12px} .console-layout{grid-template-columns:1fr} .side-stack{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media(max-width:700px) { .shell{display:block} aside{position:relative;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)} .brand{padding:2px 5px 10px}.nav-label,.side-card{display:none}.nav{display:flex;overflow:auto;padding-bottom:2px}.nav button{width:auto;white-space:nowrap;padding:9px 11px}.nav .ico{width:auto} main{padding:22px 14px 40px}.topbar{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:span 2}.feature-grid,.course-grid,.course-layout{grid-template-columns:1fr}.course-list{grid-template-columns:repeat(2,minmax(0,1fr))}.course-list button{font-size:12px}.side-stack{grid-template-columns:1fr} #codeEditor{min-height:320px;font-size:12px}.lesson-foot{flex-direction:column;align-items:stretch} }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="brand-mark">Py</div><div><strong>MON ATELIER PYTHON</strong><small>Apprendre en pratiquant</small></div></div>
+    <div class="nav-label">Espace de travail</div>
+    <nav class="nav" aria-label="Navigation principale">
+      <button class="active" data-tab="home"><span class="ico">⌂</span>Accueil</button>
+      <button data-tab="console"><span class="ico">⌘</span>Console Python</button>
+      <button data-tab="courses"><span class="ico">▤</span>Mes cours</button>
+      <button data-tab="notes"><span class="ico">✎</span>Notes & révisions</button>
+      <button data-tab="project"><span class="ico">🏆</span>Projet final</button>
+    </nav>
+    <div class="side-card"><b>Ton objectif</b><p>Comprendre les notions, savoir les réutiliser et construire ton propre programme de tournoi.</p></div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div><div class="eyebrow">Ton espace d'apprentissage</div><h1 id="pageTitle">Bienvenue dans ton atelier Python</h1></div>
+      <div class="chip"><span class="dot" id="runtimeDot"></span><span id="runtimeStatus">Console en attente de chargement</span></div>
+    </div>
+
+    <section class="view active" id="view-home">
+      <div class="grid stats">
+        <div class="card"><div class="stat-label">Cours validés</div><div class="stat-num"><span id="doneCount">10</span><span class="muted"> / 10</span></div><div class="bar"><span id="progressBar" style="width:90%"></span></div></div>
+        <div class="card"><div class="stat-label">Prochaine étape</div><div class="stat-num">11</div><div class="muted" style="font-size:12px">Gérer les erreurs avec try / except</div></div>
+        <div class="card"><div class="stat-label">Projet à construire</div><div class="stat-num">1</div><div class="muted" style="font-size:12px">Gestionnaire de tournoi e-sport</div></div>
+      </div>
+      <div class="grid feature-grid">
+        <div class="card feature"><div class="big-icon">⌨️</div><div class="eyebrow">Atelier pratique</div><h2>Écris et teste ton Python</h2><p class="muted">Lance du vrai code Python, lis le résultat et comprends les erreurs courantes grâce aux explications.</p><div class="button-row"><button class="btn primary" data-go="console">Ouvrir la console →</button></div></div>
+        <div class="card feature"><div class="big-icon">📚</div><div class="eyebrow">Ta progression</div><h2>Revoir les notions</h2><p class="muted">Les cours 1 à 10 sont réunis dans une fiche consultable, avec exemples et rappels utiles.</p><div class="button-row"><button class="btn" data-go="courses">Voir les cours →</button></div></div>
+      </div>
+      <div class="section-head"><div><h2>Ton parcours</h2><p>Les 10 cours étudiés sont validés. Tu es prêt pour le cours 11 !</p></div></div>
+      <div class="grid course-grid" id="homeCourseGrid"></div>
+      <div class="callout"><strong>Pour la suite :</strong> à la fin de chaque nouveau cours, demande-moi de mettre à jour ton atelier. Je te fournirai une nouvelle version du fichier HTML avec les nouvelles notions et les exercices.</div>
+    </section>
+
+    <section class="view" id="view-console">
+      <div class="section-head" style="margin-top:0"><div><h2>Console Python</h2><p>Écris ton code dans l'éditeur, puis clique sur Exécuter.</p></div><span class="chip">Python dans le navigateur</span></div>
+      <div class="console-layout">
+        <div class="card console-card">
+          <div class="console-top"><div style="display:flex;align-items:center;gap:12px"><span class="lights"><i></i><i></i><i></i></span><strong style="font-size:13px">main.py</strong></div><span class="muted" style="font-size:11px">Ctrl + Entrée pour lancer</span></div>
+          <div class="editor-head"><span>ÉDITEUR DE CODE</span><span id="saveIndicator">Sauvegarde locale activée</span></div>
+          <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Éditeur de code Python"># Bienvenue dans ta console Python !
+# Essaie de modifier cet exemple puis clique sur Exécuter.
+
+pseudo = "Flash85"
+score = 150
+
+if score >= 100:
+    print(pseudo, "a réussi !")</textarea>
+          <div class="console-actions">
+            <button class="btn primary" id="runBtn">▶ Exécuter</button>
+            <button class="btn ghost" id="clearOutputBtn">Effacer la sortie</button>
+            <button class="btn ghost" id="downloadPyBtn">Télécharger .py</button>
+            <span class="spacer"></span>
+            <button class="btn small ghost" id="resetRuntimeBtn">Redémarrer Python</button>
+          </div>
+          <div class="editor-head"><span>CONSOLE / RÉSULTAT</span><span id="runStatus">En attente</span></div>
+          <div class="terminal" id="terminal"><span class="placeholder">Le résultat de ton programme apparaîtra ici.</span></div>
+          <div id="errorExplanation" style="display:none;padding:0 15px 15px"></div>
+        </div>
+        <div class="side-stack">
+          <div class="card"><h3>Comment ça marche ?</h3><ul class="tip-list"><li>Écris du Python dans l'éditeur.</li><li>Clique sur <b>Exécuter</b> pour lancer ton programme.</li><li>Les <code class="code-chip">print()</code> apparaissent dans la console.</li><li>Avec <code class="code-chip">input()</code>, une petite fenêtre te demandera une réponse.</li></ul></div>
+          <div class="card"><h3>Le diagnostic d'erreur</h3><p class="muted" style="font-size:13px">Quand Python signale une erreur, l'atelier essaie d'expliquer les causes fréquentes et propose une piste pour chercher. Le message Python original reste disponible.</p><div class="callout">Le diagnostic aide à comprendre, mais il ne devine pas toujours exactement l'intention de ton code.</div></div>
+          <div class="card"><h3>Raccourcis utiles</h3><p class="muted" style="font-size:12px">Exécuter : <span class="code-chip">Ctrl</span> + <span class="code-chip">Entrée</span></p><p class="muted" style="font-size:12px">Indentation : 4 espaces par bloc, par exemple sous <span class="code-chip">if</span> ou <span class="code-chip">for</span>.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-courses">
+      <div class="section-head" style="margin-top:0"><div><h2>Bibliothèque des cours</h2><p>Sélectionne un cours à gauche pour retrouver les notions et les exemples.</p></div></div>
+      <div class="course-layout">
+        <div class="card"><h3 style="margin-bottom:12px">Les 10 cours</h3><div class="course-list" id="courseList"></div></div>
+        <article class="card lesson-content" id="lessonContent" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="view" id="view-notes">
+      <div class="section-head" style="margin-top:0"><div><h2>Notes & révisions</h2><p>Garde ici tes propres rappels, erreurs à ne plus refaire et exemples utiles.</p></div></div>
+      <div class="grid feature-grid">
+        <div class="card"><h3>Mon carnet personnel</h3><p class="muted" style="font-size:13px">Tes notes sont sauvegardées dans ce navigateur sur cet appareil.</p><textarea class="notes-area" id="personalNotes" placeholder="Exemple : input() renvoie toujours une chaîne de caractères. Pour un âge, utiliser int(input(...))."></textarea><div class="muted" id="notesStatus" style="font-size:11px;margin-top:8px">Sauvegarde automatique.</div></div>
+        <div class="card"><h3>Les pièges à retenir</h3><ul class="tip-list">
+          <li><b>input()</b> renvoie du texte : convertir avec <code class="code-chip">int()</code> ou <code class="code-chip">float()</code> si nécessaire.</li>
+          <li>Après <code class="code-chip">for joueur in joueurs</code>, la variable contient un joueur, pas toute la liste.</li>
+          <li><code class="code-chip">strip()</code> et <code class="code-chip">lower()</code> renvoient un nouveau texte : pour modifier une liste, réaffecter dans <code class="code-chip">joueurs[i]</code>.</li>
+          <li>Un <b>tuple</b> utilise <code class="code-chip">()</code> et ne se modifie pas après sa création.</li>
+          <li>Attention à l'indentation : elle définit les blocs <code class="code-chip">if</code>, <code class="code-chip">else</code> et les boucles.</li>
+          <li>Pour n'ajouter que les joueurs acceptés, placer <code class="code-chip">joueurs.append(joueur)</code> dans le bloc <code class="code-chip">else</code> approprié.</li>
+        </ul></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Sauvegarder ou transférer tes données</h3><p class="muted" style="font-size:13px">Exporte tes notes, ta progression et ton code dans un fichier JSON. Tu pourras l'importer dans une prochaine version de l'atelier.</p><div class="button-row"><button class="btn primary" id="exportBtn">Exporter ma sauvegarde</button><button class="btn" id="importBtn">Importer une sauvegarde</button><input id="fileImport" type="file" accept="application/json,.json"></div></div>
+    </section>
+
+    <section class="view" id="view-project">
+      <div class="section-head" style="margin-top:0"><div><h2>Projet final — Gestionnaire de tournoi e-sport</h2><p>Un vrai programme avec un objectif concret, pas une suite d'affichages isolés.</p></div><span class="chip">Projet à venir</span></div>
+      <div class="card feature"><div class="big-icon">🏆</div><div class="eyebrow">Mission</div><h2>Créer un programme pour organiser un tournoi</h2><p class="muted">Le programme devra permettre à un organisateur d'inscrire des participants, de gérer leurs scores, de suivre les matchs et de consulter le classement du tournoi. Il sera piloté par un menu interactif.</p><div class="callout">On le construira progressivement, en réutilisant les notions des cours 1 à 10 puis celles des cours suivants. Tu devras écrire le code et comprendre chaque partie.</div></div>
+      <div class="grid feature-grid" style="margin-top:16px">
+        <div class="card"><h3>Fonctionnalités prévues</h3><div class="project-list" id="projectChecklist"></div></div>
+        <div class="card"><h3>Notions mobilisées</h3><p class="muted" style="font-size:13px">Variables et types, calculs, conditions, boucles, listes, fonctions, dictionnaires, tuples, chaînes de caractères, saisie utilisateur. On ajoutera ensuite d'autres outils pour rendre le projet plus solide.</p><h3 style="margin-top:20px">Règle du projet</h3><p class="muted" style="font-size:13px">Le programme devra être utile et cohérent : les données devront réellement changer selon les choix de l'utilisateur, et les classements devront être calculés à partir des scores.</p></div>
+      </div>
+    </section>
+
+    <div class="footer"><span>Mon atelier Python · Fichier personnel</span><span>Les notes et la progression sont enregistrées localement dans le navigateur.</span></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+'use strict';
+const STORAGE_KEY = 'monAtelierPython_v1';
+const courseData = [
+ {n:1,title:'Variables et types',short:'Stocker des informations',summary:'Créer des variables, reconnaître leur type et afficher des résultats.',sections:[
+  ['Une variable, c’est quoi ?', 'Une variable donne un nom à une information que le programme doit conserver. Le signe = sert à affecter une valeur.'],
+  ['Les types de base', 'int : nombre entier. float : nombre décimal. str : texte. bool : valeur True ou False.'],
+  ['Afficher et vérifier', 'print() affiche quelque chose. type() permet de connaître le type d’une valeur.']],
+  examples:['pseudo = "Flash85"\nage = 15\nscore = 150\nprix = 2.5\nactif = True\n\nprint(pseudo)\nprint(type(score))']},
+ {n:2,title:'Opérations mathématiques',short:'Calculer avec Python',summary:'Utiliser les opérateurs et les affectations raccourcies.',sections:[
+  ['Opérateurs', '+ addition, - soustraction, * multiplication, / division, // division entière, % reste de division, ** puissance.'],
+  ['Affectations raccourcies', 'score += 10 signifie score = score + 10. On trouve aussi -=, *= et /=.']],
+  examples:['score = 100\nscore += 50\nscore *= 2\n\nprint(score)\nprint(17 // 5)\nprint(17 % 5)\nprint(2 ** 3)']},
+ {n:3,title:'Conditions',short:'Prendre des décisions',summary:'Exécuter des blocs différents selon qu’une condition est vraie ou fausse.',sections:[
+  ['if, elif et else', 'if teste une condition. elif teste une autre possibilité si les précédentes sont fausses. else correspond au dernier cas.'],
+  ['Comparaisons et logique', '== égal, != différent, > supérieur, < inférieur, >= supérieur ou égal, <= inférieur ou égal. and, or et not combinent des conditions.']],
+  examples:['score = 250\n\nif score < 100:\n    print("Bronze")\nelif score < 500:\n    print("Argent")\nelse:\n    print("Or")']},
+ {n:4,title:'Boucles',short:'Répéter des instructions',summary:'Utiliser while, for et range() pour répéter un bloc.',sections:[
+  ['La boucle for', 'for parcourt une séquence ou les valeurs produites par range(). range(5) produit les nombres 0 à 4.'],
+  ['La boucle while', 'while répète tant que sa condition reste vraie. Il faut faire évoluer la situation pour éviter une boucle infinie.']],
+  examples:['for i in range(1, 4):\n    print("Tour", i)\n\ncompteur = 0\nwhile compteur < 3:\n    print(compteur)\n    compteur += 1']},
+ {n:5,title:'Listes',short:'Ranger plusieurs valeurs',summary:'Créer des collections modifiables et parcourir leurs éléments.',sections:[
+  ['Créer et lire', 'Une liste utilise des crochets []. Les indices commencent à 0 : ma_liste[0] donne le premier élément.'],
+  ['Modifier et ajouter', 'ma_liste[i] = valeur modifie un élément. append() ajoute à la fin, remove() enlève une valeur, pop() enlève un élément par indice ou le dernier. len() donne le nombre d’éléments.'],
+  ['Parcourir', 'for joueur in joueurs parcourt directement les valeurs. for i in range(len(joueurs)) parcourt les indices.']],
+  examples:['joueurs = ["Flash85", "Alex", "Max"]\njoueurs.append("Lucas")\njoueurs[0] = "Thomas"\n\nfor i in range(len(joueurs)):\n    print(i, joueurs[i])\n\nprint(len(joueurs))']},
+ {n:6,title:'Fonctions',short:'Créer tes propres outils',summary:'Regrouper des instructions dans une fonction réutilisable.',sections:[
+  ['Définir et appeler', 'def nom_fonction(): définit une fonction. Le bloc indenté est exécuté quand on appelle la fonction avec nom_fonction().'],
+  ['Paramètres', 'Les paramètres sont les informations reçues par la fonction. Ils sont écrits entre les parenthèses de la définition.'],
+  ['return', 'return renvoie un résultat à l’endroit où la fonction a été appelée. print() affiche, tandis que return transmet une valeur.']],
+  examples:['def classement(score):\n    if score < 100:\n        return "Bronze"\n    elif score < 500:\n        return "Argent"\n    else:\n        return "Or"\n\nresultat = classement(150)\nprint(resultat)']},
+ {n:7,title:'Dictionnaires',short:'Associer des clés et des valeurs',summary:'Regrouper les informations d’un élément dans une structure nommée.',sections:[
+  ['Créer un dictionnaire', 'Un dictionnaire utilise des accolades {} et contient des paires clé: valeur. Exemple : "pseudo": "Flash85".'],
+  ['Lire et modifier', 'joueur["score"] récupère une valeur. joueur["score"] = 200 la modifie. Une nouvelle clé affectée est ajoutée. del joueur["niveau"] supprime une clé.'],
+  ['Parcourir', 'for cle in joueur parcourt les clés. joueur[cle] permet ensuite de récupérer la valeur associée.']],
+  examples:['joueur = {\n    "pseudo": "Flash85",\n    "score": 150\n}\n\njoueur["score"] += 100\njoueur["niveau"] = "Argent"\n\nfor cle in joueur:\n    print(cle, joueur[cle])']},
+ {n:8,title:'Tuples',short:'Stocker des données fixes',summary:'Comprendre les séquences ordonnées non modifiables.',sections:[
+  ['Créer et lire', 'Un tuple utilise des parenthèses (). On accède aux éléments avec les mêmes indices qu’une liste, à partir de 0.'],
+  ['Immuable', 'Un tuple ne permet pas de remplacer, ajouter ou supprimer directement ses éléments après sa création.'],
+  ['Méthodes utiles', 'len(mon_tuple) donne sa longueur. count(valeur) compte les occurrences. index(valeur) donne l’indice de la première occurrence.']],
+  examples:['joueurs = ("Flash85", "Alex", "Max")\nprint(joueurs[0])\nprint(len(joueurs))\nprint(joueurs.count("Alex"))\nprint(joueurs.index("Max"))']},
+ {n:9,title:'Chaînes de caractères',short:'Manipuler du texte',summary:'Nettoyer, transformer et rechercher du texte avec les méthodes de str.',sections:[
+  ['Majuscules et minuscules', 'texte.upper() renvoie une version en majuscules. texte.lower() renvoie une version en minuscules.'],
+  ['Nettoyage et remplacement', 'texte.strip() retire les espaces au début et à la fin. texte.replace(ancien, nouveau) remplace une partie du texte.'],
+  ['Recherche et longueur', 'mot in texte renvoie True si le texte contient ce morceau. len(texte) compte les caractères.']],
+  examples:['pseudo = "  Flash85  "\npropre = pseudo.strip().lower()\nprint(propre)\nprint("flash" in propre)\nprint(propre.replace("flash", "super"))']},
+ {n:10,title:'Entrées utilisateur',short:'Rendre le programme interactif',summary:'Demander des informations avec input() et convertir les réponses si besoin.',sections:[
+  ['Utiliser input()', 'input("Question : ") affiche une question et attend une réponse. Le résultat est toujours une chaîne de caractères (str), même si l’utilisateur tape des chiffres.'],
+  ['Convertir la réponse', 'int(input(...)) récupère un entier. float(input(...)) récupère un nombre décimal. Une réponse impossible à convertir provoque ValueError.'],
+  ['Combiner avec les autres notions', 'On peut demander des informations dans une boucle, les ranger dans un dictionnaire puis ajouter celui-ci à une liste avec append().'],
+  ['Attention à la logique', 'Si seuls les joueurs acceptés doivent être conservés, la création du dictionnaire et joueurs.append(joueur) doivent être dans le bloc else après le contrôle de l’âge. Le nombre final len(joueurs) compte alors uniquement les inscriptions acceptées.']],
+  examples:['joueurs = []\nnb_joueurs = int(input("Combien de joueurs ? "))\n\nfor i in range(nb_joueurs):\n    pseudo = input("Pseudo : " )\n    age = int(input("Âge : "))\n    score = int(input("Score : "))\n\n    pseudo = pseudo.strip().lower()\n\n    if age < 13:\n        print("Participation refusée")\n    else:\n        print("Participation acceptée")\n        joueur = {\n            "pseudo": pseudo,\n            "age": age,\n            "score": score\n        }\n        joueurs.append(joueur)\n        if score >= 500:\n            print("Joueur expérimenté")\n\nprint(len(joueurs), "joueurs inscrits")']}
+];
+const projectTasks = ['Créer un menu qui permet de choisir une action.','Inscrire un joueur avec son pseudo et ses informations.','Refuser une inscription qui ne respecte pas les règles du tournoi.','Consulter, modifier et supprimer un joueur.','Ajouter des points et calculer le classement automatiquement.','Organiser un match et enregistrer son résultat.','Désigner le vainqueur et mettre à jour les scores.','Afficher un classement et des statistiques du tournoi.','Tester le programme avec plusieurs cas et corriger les erreurs.'];
+let pyodide = null;
+let pyodideLoading = null;
+let selectedCourse = 1;
+let activeTab = 'home';
+let saveTimer = null;
+let state = {completed:[1,2,3,4,5,6,7,8,9,10], notes:'', code:null, projectDone:[], course10ValidationApplied:false};
+function escapeHTML(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function loadState() {
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const saved = JSON.parse(raw); state = {...state, ...saved}; } } catch (e) { console.warn('Sauvegarde locale indisponible', e); }
+  if (!Array.isArray(state.completed)) state.completed = [1,2,3,4,5,6,7,8,9,10];
+  if (!Array.isArray(state.projectDone)) state.projectDone = [];
+  // Migration unique : le cours 10 a été validé dans le parcours accompagné.
+  // Le drapeau évite de le revalider si l'élève choisit plus tard de décocher le cours.
+  if (!state.course10ValidationApplied) {
+    if (!state.completed.includes(10)) state.completed.push(10);
+    state.completed.sort((a,b)=>a-b);
+    state.course10ValidationApplied = true;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('Migration locale indisponible', e); }
+  }
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); setText('saveIndicator','Code sauvegardé localement'); setText('notesStatus','Notes sauvegardées automatiquement.'); }
+  catch(e) { setText('saveIndicator','Sauvegarde locale indisponible'); }
+}
+function setText(id,text) { const el=document.getElementById(id); if(el) el.textContent=text; }
+function showTab(tab) {
+  activeTab=tab;
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+tab));
+  document.querySelectorAll('.nav button').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
+  const titles={home:'Bienvenue dans ton atelier Python',console:'Écris, exécute et comprends ton code',courses:'Tes cours Python',notes:'Ton carnet de révision',project:'Construis ton projet final'};
+  setText('pageTitle',titles[tab]||'Mon atelier Python');
+  if(tab==='console') setTimeout(()=>document.getElementById('codeEditor').focus(),50);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.go)));
+function renderHomeCourses(){
+ const host=document.getElementById('homeCourseGrid');
+ host.innerHTML=courseData.map(c=>{const done=state.completed.includes(c.n);return `<div class="card course-tile" data-open-course="${c.n}"><div class="course-number">${String(c.n).padStart(2,'0')}</div><div><h3>${escapeHTML(c.title)}</h3><p>${escapeHTML(c.short)}</p><span class="status ${done?'':'pending'}">${done?'✓ Validé':c.n===10?'En cours':'À revoir'}</span></div></div>`}).join('');
+ host.querySelectorAll('[data-open-course]').forEach(el=>el.addEventListener('click',()=>{selectedCourse=Number(el.dataset.openCourse);renderCourseList();renderLesson();showTab('courses');}));
+ const count=state.completed.length;setText('doneCount',count);document.getElementById('progressBar').style.width=(count/10*100)+'%';
+}
+function renderCourseList(){
+ const host=document.getElementById('courseList');
+ host.innerHTML=courseData.map(c=>`<button data-course="${c.n}" class="${selectedCourse===c.n?'active':''}"><span class="course-number" style="width:29px;height:29px;border-radius:9px;font-size:11px">${c.n}</span><span>${escapeHTML(c.title)}</span></button>`).join('');
+ host.querySelectorAll('[data-course]').forEach(el=>el.addEventListener('click',()=>{selectedCourse=Number(el.dataset.course);renderCourseList();renderLesson();}));
+}
+function renderLesson(){
+ const c=courseData.find(x=>x.n===selectedCourse);const host=document.getElementById('lessonContent');
+ host.innerHTML=`<span class="lesson-tag">COURS ${c.n} / 10</span><h2>${escapeHTML(c.title)}</h2><p class="muted">${escapeHTML(c.summary)}</p>`+
+ c.sections.map((s,i)=>`<h3>${i+1}. ${escapeHTML(s[0])}</h3><p>${escapeHTML(s[1])}</p>`).join('')+
+ `<h3>Exemple à tester</h3><pre><code>${escapeHTML(c.examples[0])}</code></pre><div class="button-row"><button class="btn primary" id="tryLesson">Tester cet exemple dans la console →</button><button class="btn ${state.completed.includes(c.n)?'ghost':'primary'}" id="toggleDone">${state.completed.includes(c.n)?'✓ Cours validé — retirer':'Marquer comme validé'}</button></div><div class="lesson-foot"><span class="muted" style="font-size:12px">${c.n===10?(state.completed.includes(10)?'Cours 10 validé : seuls les joueurs acceptés sont ajoutés à la liste.':'Termine les exercices puis marque ce cours comme validé.'):'Tu peux revoir ce cours à tout moment.'}</span><button class="btn small" id="nextLesson">${c.n===10?'Revenir au cours 1':'Cours suivant →'}</button></div>`;
+ document.getElementById('tryLesson').addEventListener('click',()=>{document.getElementById('codeEditor').value=c.examples[0];state.code=c.examples[0];saveState();showTab('console');});
+ document.getElementById('toggleDone').addEventListener('click',()=>{if(state.completed.includes(c.n))state.completed=state.completed.filter(x=>x!==c.n);else state.completed.push(c.n);state.completed.sort((a,b)=>a-b);saveState();renderCourseList();renderLesson();renderHomeCourses();});
+ document.getElementById('nextLesson').addEventListener('click',()=>{selectedCourse=c.n===10?1:c.n+1;renderCourseList();renderLesson();});
+}
+function renderProject(){const host=document.getElementById('projectChecklist');host.innerHTML=projectTasks.map((task,i)=>`<label class="project-item ${state.projectDone.includes(i)?'done':''}"><input type="checkbox" data-project="${i}" ${state.projectDone.includes(i)?'checked':''}><span>${escapeHTML(task)}</span></label>`).join('');host.querySelectorAll('[data-project]').forEach(ch=>ch.addEventListener('change',()=>{const i=Number(ch.dataset.project);if(ch.checked&&!state.projectDone.includes(i))state.projectDone.push(i);if(!ch.checked)state.projectDone=state.projectDone.filter(x=>x!==i);saveState();renderProject();}));}
+function getErrorHelp(message){
+ const checks=[
+  [/IndentationError|TabError/i,'Problème d’indentation','Un bloc n’est peut-être pas décalé correctement. Les instructions à l’intérieur d’un if, else, for, while ou def doivent être indentées de façon cohérente, généralement avec 4 espaces.'],
+  [/SyntaxError/i,'Erreur de syntaxe','Python ne parvient pas à lire une instruction. Vérifie les deux-points après if/elif/else/for/while/def, les parenthèses, les guillemets, les virgules et l’orthographe des mots-clés.'],
+  [/NameError: name ['"]([^'"]+)['"] is not defined/i,'Nom inconnu','Python ne connaît pas une variable ou une fonction utilisée. Vérifie que tu l’as créée avant de l’utiliser et que son nom est écrit exactement pareil partout.'],
+  [/TypeError: .*not supported between instances of ['"](str|list|tuple)['"] and ['"](int|float)['"]/i,'Comparaison entre types différents','Tu compares probablement du texte avec un nombre. input() renvoie toujours une chaîne de caractères : utilise int(input(...)) pour un entier ou float(input(...)) pour un nombre décimal.'],
+  [/TypeError/i,'Types incompatibles ou mauvais nombre d’arguments','Une opération reçoit peut-être des types qui ne vont pas ensemble (par exemple texte + nombre), ou une fonction reçoit un nombre d’arguments différent de celui attendu. Vérifie les types avec type(...).'],
+  [/ValueError: invalid literal for int\(\)/i,'Conversion impossible avec int()','La réponse saisie ne peut pas être transformée en entier. Par exemple, int("bonjour") provoque cette erreur. Vérifie ce que tu tapes ou prévois un contrôle de saisie.'],
+  [/IndexError: list index out of range/i,'Indice hors de la liste','Tu demandes une position qui n’existe pas. Les indices commencent à 0 ; pour parcourir toute une liste, pense à range(len(ma_liste)).'],
+  [/KeyError/i,'Clé absente du dictionnaire','Le dictionnaire ne contient probablement pas la clé demandée. Vérifie l’orthographe de la clé et les majuscules/minuscules.'],
+  [/AttributeError: .*has no attribute ['"]strip['"]/i,'Méthode utilisée sur le mauvais type','strip() s’utilise sur une chaîne de caractères, pas directement sur une liste. Dans for pseudo in joueurs, nettoie pseudo plutôt que joueurs.'],
+  [/AttributeError/i,'Méthode ou attribut introuvable','Tu appelles probablement une méthode qui n’existe pas pour ce type de donnée. Vérifie si tu manipules une chaîne, une liste, un tuple ou un dictionnaire.'],
+  [/ZeroDivisionError/i,'Division par zéro','Le programme essaie de diviser un nombre par zéro. Vérifie le diviseur avant de faire la division.'],
+  [/UnboundLocalError/i,'Variable utilisée avant d’avoir une valeur','Une variable est utilisée dans une fonction avant d’avoir reçu une valeur dans ce contexte. Vérifie où elle est créée et modifiée.'],
+  [/EOFError/i,'Saisie interrompue','La demande input() a été annulée ou aucune réponse n’a été fournie. Relance le programme et réponds aux fenêtres de saisie.']
+ ];
+ for(const [re,title,help] of checks){if(re.test(message))return {title,help};}
+ return {title:'Erreur Python détectée',help:'Lis le message Python ci-dessous : il indique le type d’erreur et souvent le numéro de ligne. Commence par regarder cette ligne, puis la ligne juste avant. Le diagnostic automatique ne couvre pas toutes les situations.'};
+}
+function showOutput(text, isError=false){const terminal=document.getElementById('terminal');terminal.innerHTML='';const span=document.createElement('span');span.textContent=text|| (isError?'Une erreur est survenue.':'Programme exécuté. (Aucun affichage : ajoute print(...) pour voir une valeur.)');if(isError)span.className='error-text';terminal.appendChild(span);}
+function showExplanation(title,help,good=false,raw=''){
+ const host=document.getElementById('errorExplanation');host.style.display='block';host.innerHTML=`<div class="explain-box ${good?'good':''}"><h3>${good?'✓ ':'💡 '}${escapeHTML(title)}</h3><p>${escapeHTML(help)}</p>${raw?`<details style="margin-top:8px"><summary style="cursor:pointer;color:#aab8ca;font-size:12px">Voir le message Python complet</summary><pre><code>${escapeHTML(raw)}</code></pre></details>`:''}</div>`;
+}
+async function initializePython(){
+ if(pyodide)return pyodide;
+ if(pyodideLoading)return pyodideLoading;
+ pyodideLoading=(async()=>{
+  if(typeof loadPyodide!=='function')throw new Error('La bibliothèque Python ne s’est pas chargée. Vérifie ta connexion Internet puis recharge la page.');
+  pyodide=await loadPyodide();
+  pyodide.globals.set('__atelier_ask', (message)=>window.prompt(String(message)));
+  pyodide.runPython(`import builtins\ndef __atelier_input(message=""):\n    answer = __atelier_ask(str(message))\n    if answer is None:\n        raise EOFError("Saisie annulée")\n    return answer\nbuiltins.input = __atelier_input`);
+  return pyodide;
+ })();
+ try{return await pyodideLoading;}catch(e){pyodide=null;pyodideLoading=null;throw e;}
+}
+async function runCode(){
+ const code=document.getElementById('codeEditor').value;
+ if(!code.trim()){showOutput('Écris quelques lignes de Python avant de lancer le programme.');return;}
+ const btn=document.getElementById('runBtn');btn.disabled=true;btn.textContent='⏳ Chargement…';setText('runStatus','Préparation de Python…');setText('runtimeStatus','Chargement de Python…');document.getElementById('runtimeDot').style.background='var(--warn)';document.getElementById('errorExplanation').style.display='none';
+ try{
+  const runtime=await initializePython();
+  runtime.runPython(`import sys, io\n__atelier_output = io.StringIO()\nsys.stdout = __atelier_output\nsys.stderr = __atelier_output`);
+  setText('runStatus','Exécution…');btn.textContent='⏳ Exécution…';
+  let error=null;
+  try{await runtime.runPythonAsync(code);}catch(e){error=String(e.message||e);}
+  const stream=runtime.globals.get('__atelier_output');let output='';try{output=stream.getvalue();}finally{stream.destroy();}
+  if(error){showOutput(output+(output?'\n':'')+error,true);const help=getErrorHelp(error);showExplanation(help.title,help.help,false,error);setText('runStatus','Erreur');}
+  else{showOutput(output);showExplanation('Code exécuté','Aucune erreur Python n’a été détectée pendant cette exécution. Continue à tester différents cas.',true);setText('runStatus','Terminé sans erreur');}
+  setText('runtimeStatus','Python prêt');document.getElementById('runtimeDot').style.background='var(--good)';
+ }catch(e){const msg=String(e.message||e);showOutput(msg,true);showExplanation('Impossible de démarrer Python','Le moteur Python est chargé depuis Internet. Vérifie ta connexion, puis recharge le fichier. Si le problème continue, essaie un navigateur récent.',false,msg);setText('runStatus','Chargement impossible');setText('runtimeStatus','Connexion nécessaire');document.getElementById('runtimeDot').style.background='var(--bad)';}
+ finally{btn.disabled=false;btn.textContent='▶ Exécuter';}
+}
+document.getElementById('runBtn').addEventListener('click',runCode);
+document.getElementById('codeEditor').addEventListener('input',()=>{clearTimeout(saveTimer);setText('saveIndicator','Modifications…');state.code=document.getElementById('codeEditor').value;saveTimer=setTimeout(saveState,350);});
+document.getElementById('codeEditor').addEventListener('keydown',e=>{
+ if(e.key==='Tab'){e.preventDefault();const el=e.target;const start=el.selectionStart,end=el.selectionEnd;el.setRangeText('    ',start,end,'end');el.dispatchEvent(new Event('input'));}
+ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runCode();}
+});
+document.getElementById('clearOutputBtn').addEventListener('click',()=>{showOutput('Console effacée.');document.getElementById('errorExplanation').style.display='none';setText('runStatus','En attente');});
+document.getElementById('downloadPyBtn').addEventListener('click',()=>{const blob=new Blob([document.getElementById('codeEditor').value],{type:'text/x-python;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mon_programme.py';a.click();URL.revokeObjectURL(url);});
+document.getElementById('resetRuntimeBtn').addEventListener('click',()=>{pyodide=null;pyodideLoading=null;setText('runtimeStatus','Python sera redémarré au prochain lancement');document.getElementById('runtimeDot').style.background='var(--warn)';setText('runStatus','Interpréteur réinitialisé');showOutput('Interpréteur réinitialisé. Les variables Python précédentes ont été effacées.');document.getElementById('errorExplanation').style.display='none';});
+document.getElementById('personalNotes').addEventListener('input',()=>{state.notes=document.getElementById('personalNotes').value;clearTimeout(saveTimer);setText('notesStatus','Enregistrement…');saveTimer=setTimeout(saveState,300);});
+document.getElementById('exportBtn').addEventListener('click',()=>{state.code=document.getElementById('codeEditor').value;state.notes=document.getElementById('personalNotes').value;const blob=new Blob([JSON.stringify({app:'Mon atelier Python',version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sauvegarde-atelier-python.json';a.click();URL.revokeObjectURL(url);});
+document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileImport').click());
+document.getElementById('fileImport').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const imported=data.state||data;if(imported&&typeof imported==='object'){state={...state,...imported};saveState();document.getElementById('personalNotes').value=state.notes||'';document.getElementById('codeEditor').value=state.code||'';renderHomeCourses();renderCourseList();renderLesson();renderProject();alert('Sauvegarde importée.');}else throw new Error('Format non reconnu');}catch(err){alert('Impossible de lire cette sauvegarde JSON.');}e.target.value='';});
+loadState();
+document.getElementById('codeEditor').value=state.code||document.getElementById('codeEditor').value;
+document.getElementById('personalNotes').value=state.notes||'';
+renderHomeCourses();renderCourseList();renderLesson();renderProject();
+</script>
+</body>
+</html>
