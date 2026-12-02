@@ -430,29 +430,92 @@ function renderLesson(){
  document.getElementById('nextLesson').addEventListener('click',function(){if(c.n===10){showTab('home');return;}selectedCourse=c.n+1;renderCourseList();renderLesson();});
 }
 function renderProject(){const host=document.getElementById('projectChecklist');host.innerHTML=projectTasks.map((task,i)=>`<label class="project-item ${state.projectDone.includes(i)?'done':''}"><input type="checkbox" data-project="${i}" ${state.projectDone.includes(i)?'checked':''}><span>${escapeHTML(task)}</span></label>`).join('');host.querySelectorAll('[data-project]').forEach(ch=>ch.addEventListener('change',()=>{const i=Number(ch.dataset.project);if(ch.checked&&!state.projectDone.includes(i))state.projectDone.push(i);if(!ch.checked)state.projectDone=state.projectDone.filter(x=>x!==i);saveState();renderProject();}));}
-function getErrorHelp(message){
- const checks=[
-  [/IndentationError|TabError/i,'Problème d’indentation','Un bloc n’est peut-être pas décalé correctement. Les instructions à l’intérieur d’un if, else, for, while ou def doivent être indentées de façon cohérente, généralement avec 4 espaces.'],
-  [/SyntaxError/i,'Erreur de syntaxe','Python ne parvient pas à lire une instruction. Vérifie les deux-points après if/elif/else/for/while/def, les parenthèses, les guillemets, les virgules et l’orthographe des mots-clés.'],
-  [/NameError: name ['"]([^'"]+)['"] is not defined/i,'Nom inconnu','Python ne connaît pas une variable ou une fonction utilisée. Vérifie que tu l’as créée avant de l’utiliser et que son nom est écrit exactement pareil partout.'],
-  [/TypeError: .*not supported between instances of ['"](str|list|tuple)['"] and ['"](int|float)['"]/i,'Comparaison entre types différents','Tu compares probablement du texte avec un nombre. input() renvoie toujours une chaîne de caractères : utilise int(input(...)) pour un entier ou float(input(...)) pour un nombre décimal.'],
-  [/TypeError/i,'Types incompatibles ou mauvais nombre d’arguments','Une opération reçoit peut-être des types qui ne vont pas ensemble (par exemple texte + nombre), ou une fonction reçoit un nombre d’arguments différent de celui attendu. Vérifie les types avec type(...).'],
-  [/ValueError: invalid literal for int\(\)/i,'Conversion impossible avec int()','La réponse saisie ne peut pas être transformée en entier. Par exemple, int("bonjour") provoque cette erreur. Vérifie ce que tu tapes ou prévois un contrôle de saisie.'],
-  [/IndexError: list index out of range/i,'Indice hors de la liste','Tu demandes une position qui n’existe pas. Les indices commencent à 0 ; pour parcourir toute une liste, pense à range(len(ma_liste)).'],
-  [/KeyError/i,'Clé absente du dictionnaire','Le dictionnaire ne contient probablement pas la clé demandée. Vérifie l’orthographe de la clé et les majuscules/minuscules.'],
-  [/AttributeError: .*has no attribute ['"]strip['"]/i,'Méthode utilisée sur le mauvais type','strip() s’utilise sur une chaîne de caractères, pas directement sur une liste. Dans for pseudo in joueurs, nettoie pseudo plutôt que joueurs.'],
-  [/AttributeError/i,'Méthode ou attribut introuvable','Tu appelles probablement une méthode qui n’existe pas pour ce type de donnée. Vérifie si tu manipules une chaîne, une liste, un tuple ou un dictionnaire.'],
-  [/ZeroDivisionError/i,'Division par zéro','Le programme essaie de diviser un nombre par zéro. Vérifie le diviseur avant de faire la division.'],
-  [/UnboundLocalError/i,'Variable utilisée avant d’avoir une valeur','Une variable est utilisée dans une fonction avant d’avoir reçu une valeur dans ce contexte. Vérifie où elle est créée et modifiée.'],
-  [/EOFError/i,'Saisie interrompue','La demande input() a été annulée ou aucune réponse n’a été fournie. Relance le programme et réponds aux fenêtres de saisie.']
- ];
- for(const [re,title,help] of checks){if(re.test(message))return {title,help};}
- return {title:'Erreur Python détectée',help:'Lis le message Python ci-dessous : il indique le type d’erreur et souvent le numéro de ligne. Commence par regarder cette ligne, puis la ligne juste avant. Le diagnostic automatique ne couvre pas toutes les situations.'};
+function getErrorHelp(message,code){
+ const errorLines=[...String(message).matchAll(/(?:^|\n)\s*([A-Za-z]+Error):\s*([^\n]*)/g)];
+ const lastError=errorLines.length?errorLines[errorLines.length-1]:null;
+ const type=lastError?lastError[1]:'Erreur Python';
+ const detail=lastError?lastError[2]:String(message).split('\n').filter(Boolean).slice(-1)[0]||'';
+ const traceLines=[...String(message).matchAll(/File ["'][^"']+["'], line (\d+)/g)];
+ const line=traceLines.length?Number(traceLines[traceLines.length-1][1]):null;
+ const sourceLines=String(code).split(/\r?\n/);
+ const sourceLine=line&&line>0?sourceLines[line-1]:null;
+ const lower=(type+' '+detail+' '+message).toLowerCase();
+ let title='Erreur Python détectée';
+ let help='Le message Python indique le type du problème. Vérifie la ligne signalée et la ligne qui la précède : une erreur peut être causée par une instruction juste avant.';
+ if(type==='IndentationError'||type==='TabError'){
+  title='Les espaces au début de la ligne ne sont pas cohérents';
+  help='Python utilise l’indentation pour savoir quelles instructions appartiennent à un if, else, for, while ou def. Aligne les lignes d’un même bloc et utilise de préférence 4 espaces par niveau. Ne mélange pas tabulations et espaces.';
+ }else if(type==='SyntaxError'){
+  title='Python ne comprend pas la syntaxe de cette instruction';
+  if(lower.includes("expected ':'")||lower.includes('expected :'))help='Il manque probablement les deux-points : à la fin d’une ligne qui commence par if, elif, else, for, while ou def.';
+  else if(lower.includes('unterminated string'))help='Une chaîne de caractères n’est pas terminée. Vérifie qu’il y a bien un guillemet fermant qui correspond au guillemet ouvrant.';
+  else if(lower.includes('was never closed')||lower.includes('never closed'))help='Une parenthèse, un crochet ou une accolade a été ouvert sans être refermé. Vérifie que chaque ouverture possède sa fermeture.';
+  else help='Vérifie les deux-points, les parenthèses, les crochets, les accolades, les virgules et les guillemets. Relis aussi la ligne précédente : une faute peut commencer avant la ligne signalée.';
+ }else if(type==='NameError'){
+  const m=detail.match(/name ['"]([^'"]+)['"] is not defined/);
+  title='Un nom utilisé dans le code est inconnu';
+  help=m?'Python ne connaît pas le nom « '+m[1]+' ». Vérifie son orthographe, les majuscules et minuscules, et assure-toi que la variable a reçu une valeur avant cette ligne.':'Une variable ou une fonction est utilisée avant d’avoir été définie. Vérifie son nom et l’endroit où elle est créée.';
+ }else if(type==='TypeError'&&/between instances of ['"]str['"] and ['"]int['"]/.test(detail)){
+  title='Tu compares du texte avec un nombre';
+  help='La valeur de gauche ou de droite est une chaîne de caractères (str), alors que l’autre est un nombre entier (int). C’est fréquent avec input() : convertis la réponse avec int(input(...)) ou float(input(...)) avant de la comparer à un nombre.';
+ }else if(type==='TypeError'){
+  title='Cette opération ne fonctionne pas avec ces types de données';
+  help='Python reçoit des types incompatibles, par exemple un texte et un nombre, ou une fonction appelée avec un mauvais nombre d’arguments. Vérifie les valeurs avec type(...) et regarde ce que la fonction attend.';
+ }else if(type==='ValueError'){
+  title='La valeur reçue ne peut pas être utilisée comme prévu';
+  help='La donnée est du bon type général, mais son contenu ne convient pas. Par exemple int("bonjour") ne peut pas devenir un nombre. Si la valeur vient de input(), vérifie ce que la personne a saisi.';
+ }else if(type==='IndexError'){
+  title='Tu demandes un indice qui n’existe pas';
+  help='Les indices d’une liste commencent à 0. Si la liste contient 4 éléments, les indices valides vont de 0 à 3. Vérifie la longueur avec len(liste) et la borne de ta boucle range(...).';
+ }else if(type==='KeyError'){
+  title='Cette clé est absente du dictionnaire';
+  help='Le dictionnaire ne contient pas la clé demandée. Vérifie l’orthographe exacte de la clé, les majuscules et minuscules, et les clés créées dans le dictionnaire.';
+ }else if(type==='AttributeError'){
+  title='Cette méthode ne correspond peut-être pas au type de la variable';
+  if(lower.includes('strip'))help='strip() s’utilise sur une chaîne de caractères, pas directement sur une liste. Dans for pseudo in joueurs, nettoie pseudo et non joueurs.';
+  else help='Tu essaies d’utiliser une méthode ou un attribut que ce type de donnée ne possède pas. Vérifie le type de la variable avec type(...) et le nom de la méthode.';
+ }else if(type==='ZeroDivisionError'){
+  title='Le programme essaie de diviser par zéro';
+  help='Le nombre placé après /, // ou % vaut zéro. Vérifie le diviseur avant le calcul.';
+ }else if(type==='EOFError'){
+  title='La saisie a été interrompue';
+  help='Le programme attendait une réponse avec input(), mais la saisie a été annulée ou interrompue. Relance le programme et réponds à chaque question.';
+ }else if(type==='UnboundLocalError'){
+  title='Une variable locale est utilisée avant d’avoir reçu une valeur';
+  help='Dans une fonction, une variable est utilisée alors qu’elle n’a pas encore reçu de valeur dans ce bloc. Vérifie tous les chemins possibles avant son utilisation.';
+ }else if(type==='ModuleNotFoundError'||type==='ImportError'){
+  title='Python ne trouve pas le module demandé';
+  help='Vérifie le nom écrit après import. Certains modules externes doivent être installés ; tous ne sont pas disponibles dans cette console du navigateur.';
+ }
+ return {type:type,title:title,help:help,line:line,sourceLine:sourceLine,detail:detail};
 }
-function showOutput(text, isError=false){const terminal=document.getElementById('terminal');terminal.innerHTML='';const span=document.createElement('span');span.textContent=text|| (isError?'Une erreur est survenue.':'Programme exécuté. (Aucun affichage : ajoute print(...) pour voir une valeur.)');if(isError)span.className='error-text';terminal.appendChild(span);}
-function showExplanation(title,help,good=false,raw=''){
- const host=document.getElementById('errorExplanation');host.style.display='block';host.innerHTML=`<div class="explain-box ${good?'good':''}"><h3>${good?'✓ ':'💡 '}${escapeHTML(title)}</h3><p>${escapeHTML(help)}</p>${raw?`<details style="margin-top:8px"><summary style="cursor:pointer;color:#aab8ca;font-size:12px">Voir le message Python complet</summary><pre><code>${escapeHTML(raw)}</code></pre></details>`:''}</div>`;
+function showOutput(text,isError=false){
+ const terminal=document.getElementById('terminal');terminal.innerHTML='';
+ const span=document.createElement('span');
+ span.textContent=text||(isError?'Une erreur est survenue.':'Programme exécuté. (Aucun affichage : ajoute print(...) pour voir une valeur.)');
+ if(isError)span.className='error-text';
+ terminal.appendChild(span);
 }
+function showExplanation(title,help,good=false,raw='',details=null){
+ const host=document.getElementById('errorExplanation');host.style.display='block';
+ let typeBlock='';
+ let lineBlock='';
+ if(details&&details.type)typeBlock='<span class="error-type">'+escapeHTML(details.type)+'</span>';
+ if(details&&details.line){
+  const shown=details.sourceLine===null?'Ligne non disponible':details.sourceLine;
+  lineBlock='<div class="diagnostic-line"><span>Erreur repérée à la ligne '+details.line+'</span><code>'+escapeHTML(shown)+'</code></div>';
+ }
+ const rawBlock=raw?'<details style="margin-top:8px"><summary style="cursor:pointer;color:#aab8ca;font-size:12px">Voir le message Python complet</summary><pre><code>'+escapeHTML(raw)+'</code></pre></details>':'';
+ const actions=good?'':'<div class="diagnostic-actions"><button class="btn small" id="copyDiagnosticBtn">Copier le code et l’erreur pour demander de l’aide</button></div>';
+ host.innerHTML='<div class="explain-box '+(good?'good':'')+'">'+typeBlock+'<h3>'+(good?'✓ ':'💡 ')+escapeHTML(title)+'</h3><p>'+escapeHTML(help)+'</p>'+lineBlock+rawBlock+actions+'</div>';
+ const copyButton=document.getElementById('copyDiagnosticBtn');
+ if(copyButton)copyButton.addEventListener('click',async function(){
+  const text='Peux-tu m’expliquer cette erreur Python sans me donner directement la solution ?\n\nCode :\n'+document.getElementById('codeEditor').value+'\n\nErreur :\n'+raw;
+  try{await navigator.clipboard.writeText(text);copyButton.textContent='Copié ! Tu peux coller le texte dans ChatGPT.';}
+  catch(e){copyButton.textContent='Copie indisponible : sélectionne le code et le message manuellement.';}
+ });
+}
+
 async function initializePython(){
  if(pyodide)return pyodide;
  if(pyodideLoading)return pyodideLoading;
@@ -476,7 +539,7 @@ async function runCode(){
   let error=null;
   try{await runtime.runPythonAsync(code);}catch(e){error=String(e.message||e);}
   const stream=runtime.globals.get('__atelier_output');let output='';try{output=stream.getvalue();}finally{stream.destroy();}
-  if(error){showOutput(output+(output?'\n':'')+error,true);const help=getErrorHelp(error);showExplanation(help.title,help.help,false,error);setText('runStatus','Erreur');}
+  if(error){showOutput(output+(output?'\n':'')+error,true);const diagnosis=getErrorHelp(error,code);showExplanation(diagnosis.title,diagnosis.help,false,error,diagnosis);setText('runStatus',diagnosis.line?'Erreur ligne '+diagnosis.line:'Erreur');}
   else{showOutput(output);showExplanation('Code exécuté','Aucune erreur Python n’a été détectée pendant cette exécution. Continue à tester différents cas.',true);setText('runStatus','Terminé sans erreur');}
   setText('runtimeStatus','Python prêt');document.getElementById('runtimeDot').style.background='var(--good)';
  }catch(e){const msg=String(e.message||e);showOutput(msg,true);showExplanation('Impossible de démarrer Python','Le moteur Python est chargé depuis Internet. Vérifie ta connexion, puis recharge le fichier. Si le problème continue, essaie un navigateur récent.',false,msg);setText('runStatus','Chargement impossible');setText('runtimeStatus','Connexion nécessaire');document.getElementById('runtimeDot').style.background='var(--bad)';}
@@ -494,13 +557,13 @@ document.getElementById('resetRuntimeBtn').addEventListener('click',()=>{pyodide
 document.getElementById('personalNotes').addEventListener('input',()=>{state.notes=document.getElementById('personalNotes').value;clearTimeout(saveTimer);setText('notesStatus','Enregistrement…');saveTimer=setTimeout(saveState,300);});
 document.getElementById('exportBtn').addEventListener('click',()=>{state.code=document.getElementById('codeEditor').value;state.notes=document.getElementById('personalNotes').value;const blob=new Blob([JSON.stringify({app:'Mon atelier Python',version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sauvegarde-atelier-python.json';a.click();URL.revokeObjectURL(url);});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileImport').click());
-document.getElementById('fileImport').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const imported=data.state||data;if(imported&&typeof imported==='object'){state={...state,...imported};saveState();document.getElementById('personalNotes').value=state.notes||'';document.getElementById('codeEditor').value=state.code||'';renderHomeCourses();renderRoadmap();renderCourseList();renderLesson();renderProject();
-document.getElementById('courseSearch').addEventListener('input',renderCourseList);
-document.getElementById('clearCourseSearch').addEventListener('click',function(){document.getElementById('courseSearch').value='';renderCourseList();document.getElementById('courseSearch').focus();});alert('Sauvegarde importée.');}else throw new Error('Format non reconnu');}catch(err){alert('Impossible de lire cette sauvegarde JSON.');}e.target.value='';});
+document.getElementById('fileImport').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const imported=data.state||data;if(imported&&typeof imported==='object'){state={...state,...imported};saveState();document.getElementById('personalNotes').value=state.notes||'';document.getElementById('codeEditor').value=state.code||'';renderHomeCourses();renderRoadmap();renderCourseList();renderLesson();renderProject();alert('Sauvegarde importée.');}else throw new Error('Format non reconnu');}catch(err){alert('Impossible de lire cette sauvegarde JSON.');}e.target.value='';});
 loadState();
 document.getElementById('codeEditor').value=state.code||document.getElementById('codeEditor').value;
 document.getElementById('personalNotes').value=state.notes||'';
-renderHomeCourses();renderCourseList();renderLesson();renderProject();
+renderHomeCourses();renderRoadmap();renderCourseList();renderLesson();renderProject();
+document.getElementById('courseSearch').addEventListener('input',renderCourseList);
+document.getElementById('clearCourseSearch').addEventListener('click',function(){document.getElementById('courseSearch').value='';renderCourseList();document.getElementById('courseSearch').focus();});
 </script>
 </body>
 </html>
