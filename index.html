@@ -396,11 +396,11 @@ function renderHomeCourses(){
  const host=document.getElementById('homeCourseGrid');
  host.innerHTML=courseData.map(function(c){return '<div class="card course-tile" data-open-course="'+c.n+'"><div class="course-number">'+String(c.n).padStart(2,'0')+'</div><div><h3>'+escapeHTML(c.title)+'</h3><p>'+escapeHTML(c.short)+'</p><span class="status '+(state.completed.includes(c.n)?'':'pending')+'">'+(state.completed.includes(c.n)?'✓ Validé':'À revoir')+'</span></div></div>';}).join('');
  host.querySelectorAll('[data-open-course]').forEach(function(el){el.addEventListener('click',function(){selectedCourse=Number(el.dataset.openCourse);renderCourseList();renderLesson();showTab('courses');});});
- const count=state.completed.length;setText('doneCount',count);document.getElementById('progressBar').style.width=(count/10*100)+'%';
+ const count=state.completed.length;setText('doneCount',count);document.getElementById('progressBar').style.width=(count/11*100)+'%';
 }
 function renderRoadmap(){
  const host=document.getElementById('roadmapGrid');
- host.innerHTML=upcomingCourses.map(function(c){return '<div class="card roadmap-item"><div class="course-number">'+c.n+'</div><div style="font-weight:750;margin-top:10px">'+escapeHTML(c.title)+'</div><div class="code-chip" style="margin-top:7px">'+escapeHTML(c.python)+'</div><p>'+escapeHTML(c.desc)+'</p><span class="status pending" style="display:inline-block;margin-top:10px">Prévu après le cours 10</span></div>';}).join('');
+ host.innerHTML=upcomingCourses.map(function(c){return '<div class="card roadmap-item"><div class="course-number">'+c.n+'</div><div style="font-weight:750;margin-top:10px">'+escapeHTML(c.title)+'</div><div class="code-chip" style="margin-top:7px">'+escapeHTML(c.python)+'</div><p>'+escapeHTML(c.desc)+'</p><span class="status pending" style="display:inline-block;margin-top:10px">À venir</span></div>';}).join('');
 }
 function normalizeSearch(value){
  return Array.from(String(value).toLocaleLowerCase('fr').normalize('NFD')).filter(function(ch){var cp=ch.codePointAt(0);return cp<768||cp>879;}).join('').trim();
@@ -431,7 +431,7 @@ function renderParagraphs(text){
 function renderLesson(){
  const c=courseData.find(function(x){return x.n===selectedCourse;});const host=document.getElementById('lessonContent');
  if(!c){host.innerHTML='<p class="muted">Choisis un cours dans la liste.</p>';return;}
- host.innerHTML='<span class="lesson-tag">COURS '+c.n+' / 10</span><h2>'+escapeHTML(c.title)+'</h2><p class="muted">'+escapeHTML(c.summary)+'</p>'+
+ host.innerHTML='<span class="lesson-tag">COURS '+c.n+' / 11</span><h2>'+escapeHTML(c.title)+'</h2><p class="muted">'+escapeHTML(c.summary)+'</p>'+
  c.sections.map(function(s){const title=Array.isArray(s)?s[0]:s.title;const body=Array.isArray(s)?s[1]:s.body;return '<section class="lesson-section"><h3>'+escapeHTML(title)+'</h3>'+renderParagraphs(body)+'</section>';}).join('')+
  '<div class="lesson-tip"><strong>À retenir :</strong> '+escapeHTML(c.tip)+'</div>'+
  '<h3 style="margin-top:22px">Exemples à tester</h3>'+
