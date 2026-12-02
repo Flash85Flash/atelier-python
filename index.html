@@ -121,7 +121,8 @@
     .mobile-nav { display:none; }
     @media(max-width:980px) { .shell{grid-template-columns:210px minmax(0,1fr)} aside{padding:20px 12px} .console-layout{grid-template-columns:1fr} .side-stack{grid-template-columns:repeat(2,minmax(0,1fr))} }
     @media(max-width:700px) { .shell{display:block} aside{position:relative;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)} .brand{padding:2px 5px 10px}.nav-label,.side-card{display:none}.nav{display:flex;overflow:auto;padding-bottom:2px}.nav button{width:auto;white-space:nowrap;padding:9px 11px}.nav .ico{width:auto} main{padding:22px 14px 40px}.topbar{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:span 2}.feature-grid,.course-grid,.course-layout{grid-template-columns:1fr}.course-list{grid-template-columns:repeat(2,minmax(0,1fr))}.course-list button{font-size:12px}.side-stack{grid-template-columns:1fr} #codeEditor{min-height:320px;font-size:12px}.lesson-foot{flex-direction:column;align-items:stretch} }
-  </style>
+  .course-search{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0 16px}.course-search input{flex:1 1 270px;min-width:0;border:1px solid var(--line);background:#091321;color:var(--text);border-radius:11px;padding:11px 13px;outline:none}.course-search input:focus{border-color:#5b9b91;box-shadow:0 0 0 3px rgba(112,225,193,.1)}.search-count{color:var(--muted);font-size:12px}.roadmap-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.roadmap-item .course-number{background:#322d54;color:#c8bcff}.roadmap-item p{color:var(--muted);font-size:12px;margin:5px 0 0}.lesson-section{padding-top:5px;margin-top:17px;border-top:1px solid rgba(42,58,85,.72)}.lesson-section p{color:#c4cfdf;margin:7px 0}.lesson-example{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#101a2a}.lesson-tip{border-left:3px solid var(--warn);background:rgba(244,198,107,.08);color:#d5c9a8;border-radius:0 10px 10px 0;padding:11px 13px;margin:15px 0;font-size:13px}.lesson-exercise{border:1px solid #385d69;background:rgba(48,111,118,.12);padding:14px;border-radius:12px;margin-top:17px}.lesson-exercise strong{color:var(--accent)}.diagnostic-line{margin:10px 0 12px;border:1px solid #86444f;background:rgba(130,38,53,.2);padding:10px 12px;border-radius:10px;color:#ffb5bd}.diagnostic-line span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ff9da7;margin-bottom:5px}.diagnostic-line code{display:block;color:#ffd2d6;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,Consolas,monospace}.error-type{display:inline-block;padding:3px 8px;border:1px solid #86444f;border-radius:7px;color:#ffafb7;background:#351f2a;font:11px ui-monospace,Consolas,monospace;margin-bottom:7px}.explain-box .diagnostic-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}@media(max-width:980px){.roadmap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.roadmap-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -156,6 +157,7 @@
       </div>
       <div class="section-head"><div><h2>Ton parcours</h2><p>Les 10 cours étudiés sont validés. Tu es prêt pour le cours 11 !</p></div></div>
       <div class="grid course-grid" id="homeCourseGrid"></div>
+      <div class="section-head"><div><h2>Les prochains cours prévus</h2><p>La suite du parcours, du cours 11 jusqu’à la préparation du grand projet.</p></div></div><div class="grid roadmap-grid" id="roadmapGrid"></div><div class="callout"><strong>À propos du programme :</strong> cet itinéraire est prévisionnel. On adaptera les cours à ton rythme et à ce que tu auras envie de construire.</div>
       <div class="callout"><strong>Pour la suite :</strong> à la fin de chaque nouveau cours, demande-moi de mettre à jour ton atelier. Les nouveautés seront publiées sur ce même site : tu auras simplement à actualiser la page.</div>
     </section>
 
@@ -186,7 +188,7 @@ if score >= 100:
         </div>
         <div class="side-stack">
           <div class="card"><h3>Comment ça marche ?</h3><ul class="tip-list"><li>Écris du Python dans l'éditeur.</li><li>Clique sur <b>Exécuter</b> pour lancer ton programme.</li><li>Les <code class="code-chip">print()</code> apparaissent dans la console.</li><li>Avec <code class="code-chip">input()</code>, une petite fenêtre te demandera une réponse.</li></ul></div>
-          <div class="card"><h3>Le diagnostic d'erreur</h3><p class="muted" style="font-size:13px">Quand Python signale une erreur, l'atelier essaie d'expliquer les causes fréquentes et propose une piste pour chercher. Le message Python original reste disponible.</p><div class="callout">Le diagnostic aide à comprendre, mais il ne devine pas toujours exactement l'intention de ton code.</div></div>
+          <div class="card"><h3>Assistant de diagnostic</h3><p class="muted" style="font-size:13px">Quand Python affiche une erreur, l’atelier repère son type, cherche la ligne concernée et t’explique les causes fréquentes avec des mots simples.</p><div class="callout">Ce diagnostic fonctionne directement dans le navigateur. Ce n’est pas encore une IA générative : une vraie IA demande un serveur sécurisé. On ne mettra jamais une clé secrète dans le code public du site.</div><p class="muted" style="font-size:12px">Tu peux copier le code et son erreur pour me les envoyer ici afin que je t’aide à comprendre.</p></div>
           <div class="card"><h3>Raccourcis utiles</h3><p class="muted" style="font-size:12px">Exécuter : <span class="code-chip">Ctrl</span> + <span class="code-chip">Entrée</span></p><p class="muted" style="font-size:12px">Indentation : 4 espaces par bloc, par exemple sous <span class="code-chip">if</span> ou <span class="code-chip">for</span>.</p></div>
         </div>
       </div>
@@ -194,10 +196,7 @@ if score >= 100:
 
     <section class="view" id="view-courses">
       <div class="section-head" style="margin-top:0"><div><h2>Bibliothèque des cours</h2><p>Sélectionne un cours à gauche pour retrouver les notions et les exemples.</p></div></div>
-      <div class="course-layout">
-        <div class="card"><h3 style="margin-bottom:12px">Les 10 cours</h3><div class="course-list" id="courseList"></div></div>
-        <article class="card lesson-content" id="lessonContent" aria-live="polite"></article>
-      </div>
+      <div class="course-search"><input id="courseSearch" type="search" placeholder="Rechercher en français ou en Python : boucle, for, liste, append, fonction, return…" aria-label="Rechercher un cours ou une notion"><span class="search-count" id="searchCount">10 cours disponibles</span><button class="btn small ghost" id="clearCourseSearch" type="button">Effacer</button></div><div class="course-layout"><div class="card"><h3 style="margin-bottom:12px">Les cours 1 à 10</h3><div class="course-list" id="courseList"></div></div><article class="card lesson-content" id="lessonContent" aria-live="polite"></article></div>
     </section>
 
     <section class="view" id="view-notes">
