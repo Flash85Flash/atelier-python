@@ -371,25 +371,63 @@ function showTab(tab) {
 }
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.go)));
+const upcomingCourses = [
+ {n:11,title:"Gérer les erreurs",python:"try · except · finally",desc:"Empêcher une saisie incorrecte ou une opération impossible de faire planter tout le programme."},
+ {n:12,title:"Modules et outils Python",python:"import · random · math",desc:"Réutiliser des outils déjà écrits et découvrir quelques modules très pratiques."},
+ {n:13,title:"Lire et écrire des fichiers",python:"open · read · write · with",desc:"Conserver des scores et des données dans des fichiers pour les retrouver après la fermeture du programme."},
+ {n:14,title:"Trier et analyser des données",python:"sort · sorted · min · max · sum",desc:"Organiser les joueurs par score, trouver les meilleurs résultats et calculer des statistiques."},
+ {n:15,title:"Ensembles et valeurs uniques",python:"set · add · discard",desc:"Éviter les doublons et comparer des groupes de pseudos ou de participants."},
+ {n:16,title:"Premières classes et objets",python:"class · self · méthodes",desc:"Comprendre une façon de regrouper données et comportements pour structurer un programme plus grand."}
+];
 function renderHomeCourses(){
  const host=document.getElementById('homeCourseGrid');
- host.innerHTML=courseData.map(c=>{const done=state.completed.includes(c.n);return `<div class="card course-tile" data-open-course="${c.n}"><div class="course-number">${String(c.n).padStart(2,'0')}</div><div><h3>${escapeHTML(c.title)}</h3><p>${escapeHTML(c.short)}</p><span class="status ${done?'':'pending'}">${done?'✓ Validé':c.n===10?'En cours':'À revoir'}</span></div></div>`}).join('');
- host.querySelectorAll('[data-open-course]').forEach(el=>el.addEventListener('click',()=>{selectedCourse=Number(el.dataset.openCourse);renderCourseList();renderLesson();showTab('courses');}));
+ host.innerHTML=courseData.map(function(c){return '<div class="card course-tile" data-open-course="'+c.n+'"><div class="course-number">'+String(c.n).padStart(2,'0')+'</div><div><h3>'+escapeHTML(c.title)+'</h3><p>'+escapeHTML(c.short)+'</p><span class="status '+(state.completed.includes(c.n)?'':'pending')+'">'+(state.completed.includes(c.n)?'✓ Validé':'À revoir')+'</span></div></div>';}).join('');
+ host.querySelectorAll('[data-open-course]').forEach(function(el){el.addEventListener('click',function(){selectedCourse=Number(el.dataset.openCourse);renderCourseList();renderLesson();showTab('courses');});});
  const count=state.completed.length;setText('doneCount',count);document.getElementById('progressBar').style.width=(count/10*100)+'%';
+}
+function renderRoadmap(){
+ const host=document.getElementById('roadmapGrid');
+ host.innerHTML=upcomingCourses.map(function(c){return '<div class="card roadmap-item"><div class="course-number">'+c.n+'</div><div style="font-weight:750;margin-top:10px">'+escapeHTML(c.title)+'</div><div class="code-chip" style="margin-top:7px">'+escapeHTML(c.python)+'</div><p>'+escapeHTML(c.desc)+'</p><span class="status pending" style="display:inline-block;margin-top:10px">Prévu après le cours 10</span></div>';}).join('');
+}
+function normalizeSearch(value){
+ return Array.from(String(value).toLocaleLowerCase('fr').normalize('NFD')).filter(function(ch){var cp=ch.codePointAt(0);return cp<768||cp>879;}).join('').trim();
+}
+function courseMatches(course,query){
+ const normalized=normalizeSearch(query);
+ if(!normalized)return true;
+ const sectionText=course.sections.map(function(s){return (Array.isArray(s)?s[0]+' '+s[1]:s.title+' '+s.body);}).join(' ');
+ const examplesText=course.examples.map(function(e){return typeof e==='string'?e:e.title+' '+e.code;}).join(' ');
+ const haystack=normalizeSearch([course.title,course.short,course.summary,(course.keywords||[]).join(' '),sectionText,examplesText,course.tip,course.exercise].join(' '));
+ return normalized.split(/\s+/).filter(Boolean).every(function(term){return haystack.includes(term);});
 }
 function renderCourseList(){
  const host=document.getElementById('courseList');
- host.innerHTML=courseData.map(c=>`<button data-course="${c.n}" class="${selectedCourse===c.n?'active':''}"><span class="course-number" style="width:29px;height:29px;border-radius:9px;font-size:11px">${c.n}</span><span>${escapeHTML(c.title)}</span></button>`).join('');
- host.querySelectorAll('[data-course]').forEach(el=>el.addEventListener('click',()=>{selectedCourse=Number(el.dataset.course);renderCourseList();renderLesson();}));
+ const input=document.getElementById('courseSearch');
+ const query=input?input.value:'';
+ const matches=courseData.filter(function(c){return courseMatches(c,query);});
+ setText('searchCount',matches.length+' cours correspondant'+(matches.length>1?'s':''));
+ host.innerHTML=matches.length?matches.map(function(c){return '<button data-course="'+c.n+'" class="'+(selectedCourse===c.n?'active':'')+'"><span class="course-number" style="width:29px;height:29px;border-radius:9px;font-size:11px">'+c.n+'</span><span>'+escapeHTML(c.title)+'</span></button>';}).join(''):'<p class="muted" style="font-size:13px;padding:8px 4px">Aucun cours trouvé. Essaie un mot français (boucle, texte, nombre) ou un mot Python (for, str, append).</p>';
+ host.querySelectorAll('[data-course]').forEach(function(el){el.addEventListener('click',function(){selectedCourse=Number(el.dataset.course);renderCourseList();renderLesson();});});
+}
+function inlineCode(text){
+ return escapeHTML(text);
+}
+function renderParagraphs(text){
+ return String(text).split(/\n\s*\n/).map(function(p){return '<p>'+inlineCode(p).replace(/\n/g,'<br>')+'</p>';}).join('');
 }
 function renderLesson(){
- const c=courseData.find(x=>x.n===selectedCourse);const host=document.getElementById('lessonContent');
- host.innerHTML=`<span class="lesson-tag">COURS ${c.n} / 10</span><h2>${escapeHTML(c.title)}</h2><p class="muted">${escapeHTML(c.summary)}</p>`+
- c.sections.map((s,i)=>`<h3>${i+1}. ${escapeHTML(s[0])}</h3><p>${escapeHTML(s[1])}</p>`).join('')+
- `<h3>Exemple à tester</h3><pre><code>${escapeHTML(c.examples[0])}</code></pre><div class="button-row"><button class="btn primary" id="tryLesson">Tester cet exemple dans la console →</button><button class="btn ${state.completed.includes(c.n)?'ghost':'primary'}" id="toggleDone">${state.completed.includes(c.n)?'✓ Cours validé — retirer':'Marquer comme validé'}</button></div><div class="lesson-foot"><span class="muted" style="font-size:12px">${c.n===10?(state.completed.includes(10)?'Cours 10 validé : seuls les joueurs acceptés sont ajoutés à la liste.':'Termine les exercices puis marque ce cours comme validé.'):'Tu peux revoir ce cours à tout moment.'}</span><button class="btn small" id="nextLesson">${c.n===10?'Revenir au cours 1':'Cours suivant →'}</button></div>`;
- document.getElementById('tryLesson').addEventListener('click',()=>{document.getElementById('codeEditor').value=c.examples[0];state.code=c.examples[0];saveState();showTab('console');});
- document.getElementById('toggleDone').addEventListener('click',()=>{if(state.completed.includes(c.n))state.completed=state.completed.filter(x=>x!==c.n);else state.completed.push(c.n);state.completed.sort((a,b)=>a-b);saveState();renderCourseList();renderLesson();renderHomeCourses();});
- document.getElementById('nextLesson').addEventListener('click',()=>{selectedCourse=c.n===10?1:c.n+1;renderCourseList();renderLesson();});
+ const c=courseData.find(function(x){return x.n===selectedCourse;});const host=document.getElementById('lessonContent');
+ if(!c){host.innerHTML='<p class="muted">Choisis un cours dans la liste.</p>';return;}
+ host.innerHTML='<span class="lesson-tag">COURS '+c.n+' / 10</span><h2>'+escapeHTML(c.title)+'</h2><p class="muted">'+escapeHTML(c.summary)+'</p>'+
+ c.sections.map(function(s){const title=Array.isArray(s)?s[0]:s.title;const body=Array.isArray(s)?s[1]:s.body;return '<section class="lesson-section"><h3>'+escapeHTML(title)+'</h3>'+renderParagraphs(body)+'</section>';}).join('')+
+ '<div class="lesson-tip"><strong>À retenir :</strong> '+escapeHTML(c.tip)+'</div>'+
+ '<h3 style="margin-top:22px">Exemples à tester</h3>'+
+ c.examples.map(function(e,i){const title=typeof e==='string'?'Exemple '+(i+1):e.title;const code=typeof e==='string'?e:e.code;return '<div class="lesson-example"><strong>'+escapeHTML(title)+'</strong><pre><code>'+escapeHTML(code)+'</code></pre><button class="btn small" data-example="'+i+'">Tester cet exemple dans la console</button></div>';}).join('')+
+ '<div class="lesson-exercise"><strong>Exercice pour vérifier ta compréhension</strong><p style="color:#c4d5dd;margin:7px 0 0">'+escapeHTML(c.exercise)+'</p></div>'+
+ '<div class="button-row"><button class="btn '+(state.completed.includes(c.n)?'ghost':'primary')+'" id="toggleDone">'+(state.completed.includes(c.n)?'✓ Cours validé — retirer':'Marquer comme validé')+'</button></div><div class="lesson-foot"><span class="muted" style="font-size:12px">'+(state.completed.includes(c.n)?'Ce cours est marqué comme validé dans ta progression.':'Tu peux le marquer comme validé lorsque tu maîtrises les notions et les exercices.')+'</span><button class="btn small" id="nextLesson">'+(c.n===10?'Retour à l’accueil':'Cours suivant →')+'</button></div>';
+ host.querySelectorAll('[data-example]').forEach(function(btn){btn.addEventListener('click',function(){const example=c.examples[Number(btn.dataset.example)];const code=typeof example==='string'?example:example.code;document.getElementById('codeEditor').value=code;state.code=code;saveState();showTab('console');});});
+ document.getElementById('toggleDone').addEventListener('click',function(){if(state.completed.includes(c.n))state.completed=state.completed.filter(function(x){return x!==c.n;});else state.completed.push(c.n);state.completed.sort(function(a,b){return a-b;});saveState();renderCourseList();renderLesson();renderHomeCourses();});
+ document.getElementById('nextLesson').addEventListener('click',function(){if(c.n===10){showTab('home');return;}selectedCourse=c.n+1;renderCourseList();renderLesson();});
 }
 function renderProject(){const host=document.getElementById('projectChecklist');host.innerHTML=projectTasks.map((task,i)=>`<label class="project-item ${state.projectDone.includes(i)?'done':''}"><input type="checkbox" data-project="${i}" ${state.projectDone.includes(i)?'checked':''}><span>${escapeHTML(task)}</span></label>`).join('');host.querySelectorAll('[data-project]').forEach(ch=>ch.addEventListener('change',()=>{const i=Number(ch.dataset.project);if(ch.checked&&!state.projectDone.includes(i))state.projectDone.push(i);if(!ch.checked)state.projectDone=state.projectDone.filter(x=>x!==i);saveState();renderProject();}));}
 function getErrorHelp(message){
@@ -456,7 +494,9 @@ document.getElementById('resetRuntimeBtn').addEventListener('click',()=>{pyodide
 document.getElementById('personalNotes').addEventListener('input',()=>{state.notes=document.getElementById('personalNotes').value;clearTimeout(saveTimer);setText('notesStatus','Enregistrement…');saveTimer=setTimeout(saveState,300);});
 document.getElementById('exportBtn').addEventListener('click',()=>{state.code=document.getElementById('codeEditor').value;state.notes=document.getElementById('personalNotes').value;const blob=new Blob([JSON.stringify({app:'Mon atelier Python',version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sauvegarde-atelier-python.json';a.click();URL.revokeObjectURL(url);});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileImport').click());
-document.getElementById('fileImport').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const imported=data.state||data;if(imported&&typeof imported==='object'){state={...state,...imported};saveState();document.getElementById('personalNotes').value=state.notes||'';document.getElementById('codeEditor').value=state.code||'';renderHomeCourses();renderCourseList();renderLesson();renderProject();alert('Sauvegarde importée.');}else throw new Error('Format non reconnu');}catch(err){alert('Impossible de lire cette sauvegarde JSON.');}e.target.value='';});
+document.getElementById('fileImport').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const imported=data.state||data;if(imported&&typeof imported==='object'){state={...state,...imported};saveState();document.getElementById('personalNotes').value=state.notes||'';document.getElementById('codeEditor').value=state.code||'';renderHomeCourses();renderRoadmap();renderCourseList();renderLesson();renderProject();
+document.getElementById('courseSearch').addEventListener('input',renderCourseList);
+document.getElementById('clearCourseSearch').addEventListener('click',function(){document.getElementById('courseSearch').value='';renderCourseList();document.getElementById('courseSearch').focus();});alert('Sauvegarde importée.');}else throw new Error('Format non reconnu');}catch(err){alert('Impossible de lire cette sauvegarde JSON.');}e.target.value='';});
 loadState();
 document.getElementById('codeEditor').value=state.code||document.getElementById('codeEditor').value;
 document.getElementById('personalNotes').value=state.notes||'';
